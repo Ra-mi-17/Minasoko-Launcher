@@ -1,0 +1,135 @@
+<UserControl x:Class="MyWidgetsApp.Views.TaskWidget"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ProcRow">
+            <Border x:Name="row" Background="Transparent" CornerRadius="8" Padding="8,5,4,5" Margin="0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- 不透明なプレートの上にアイコンを描画 (背景の壁紙が透けて縁がにじむのを防ぐ) -->
+                    <Border Width="32" Height="32" CornerRadius="8" Margin="0,0,10,0" VerticalAlignment="Center"
+                            Background="{DynamicResource IconPlateBrush}">
+                        <Image Source="{Binding Icon}" Width="24" Height="24" Stretch="Uniform" SnapsToDevicePixels="True"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Sub}" Style="{StaticResource SubText}" TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding SubVisibility}" />
+                        <Grid Height="3" Margin="0,4,8,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="{Binding BarFill}" />
+                                <ColumnDefinition Width="{Binding BarRest}" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.ColumnSpan="2" Background="{DynamicResource LineBrush}" CornerRadius="1.5" />
+                            <Border Background="{DynamicResource AccentBrush}" CornerRadius="1.5" />
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="6,0,4,0">
+                        <TextBlock Text="{Binding MemText}" HorizontalAlignment="Right" Foreground="{DynamicResource TextBrush}" />
+                        <TextBlock Text="{Binding PercentText}" HorizontalAlignment="Right" Style="{StaticResource SubText}" />
+                    </StackPanel>
+                    <Button Grid.Column="3" Style="{StaticResource KillButton}" VerticalAlignment="Center"
+                            Click="Kill_Click" Tag="{Binding}" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="row" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="row" Property="Background" Value="{DynamicResource CardHoverBrush}" />
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <TextBlock Text="TASK CLEANER" Style="{StaticResource WidgetTitle}" />
+            <TextBlock x:Name="MemSummary" HorizontalAlignment="Right" Style="{StaticResource SubText}" Margin="0,0,2,8" />
+        </Grid>
+
+        <!-- 検索欄 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}" Tag="プロセスを検索..."
+                     TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown" />
+            <Button x:Name="SaveKeywordButton" Grid.Column="1" Style="{StaticResource GhostButton}" Margin="4,0,0,0" Padding="8,6"
+                    Click="SaveKeyword_Click" ToolTip="この検索キーワードを保存 (最大10個)">
+                <Path Data="M6,0 L7.8,4 L12,4.4 L8.8,7.2 L9.7,11.5 L6,9.3 L2.3,11.5 L3.2,7.2 L0,4.4 L4.2,4 Z"
+                      Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.2" StrokeLineJoin="Round" />
+            </Button>
+        </Grid>
+
+        <!-- 保存済みキーワード -->
+        <ItemsControl x:Name="KeywordList" Grid.Row="2" Margin="0,7,0,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Style="{StaticResource ChipButton}" Click="Keyword_Click" Tag="{Binding}" ToolTip="クリックで検索">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                            <Button Click="KeywordRemove_Click" Tag="{Binding}" Cursor="Hand" Margin="6,1,0,0" ToolTip="キーワードを削除"
+                                    Focusable="False">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" Background="Transparent" Width="12" Height="12" CornerRadius="6">
+                                            <Path Data="M0,0 L5,5 M5,0 L0,5" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.2"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,4,0,0">
+            <StackPanel>
+                <!-- 通常表示: 上位5件 -->
+                <StackPanel x:Name="TopPanel">
+                    <TextBlock Text="アプリ  ·  メモリ上位" Style="{StaticResource SectionLabel}" />
+                    <ItemsControl x:Name="AppList" ItemTemplate="{StaticResource ProcRow}" />
+                    <TextBlock Text="バックグラウンド  ·  メモリ上位" Style="{StaticResource SectionLabel}" Margin="2,12,0,4" />
+                    <ItemsControl x:Name="BgList" ItemTemplate="{StaticResource ProcRow}" />
+                </StackPanel>
+                <!-- 検索結果 -->
+                <StackPanel x:Name="SearchPanel" Visibility="Collapsed">
+                    <TextBlock x:Name="SearchHeader" Text="検索結果" Style="{StaticResource SectionLabel}" />
+                    <ItemsControl x:Name="SearchList" ItemTemplate="{StaticResource ProcRow}" />
+                    <TextBlock x:Name="NoResult" Text="該当するプロセスはありません" Style="{StaticResource SubText}"
+                               Margin="2,6" Visibility="Collapsed" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border x:Name="Toast" Grid.Row="4" Style="{StaticResource Card}" Margin="0,6,0,0" Padding="10,5" Visibility="Collapsed">
+            <TextBlock x:Name="ToastText" Style="{StaticResource SubText}" TextWrapping="Wrap" />
+        </Border>
+    </Grid>
+</UserControl>

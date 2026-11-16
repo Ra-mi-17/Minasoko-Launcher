@@ -1,0 +1,111 @@
+<UserControl x:Class="MyWidgetsApp.Views.FavoritesWidget"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AllowDrop="True" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent"
+             DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop"
+             PreviewKeyDown="OnPreviewKeyDown" MouseDown="OnBackgroundMouseDown">
+    <UserControl.Resources>
+        <DataTemplate x:Key="AppResult">
+            <Border x:Name="row" Background="Transparent" CornerRadius="8" Padding="6,4" Margin="0,1" Cursor="Hand"
+                    MouseLeftButtonUp="AppResult_Click" Tag="{Binding}" ToolTip="クリックでお気に入りに追加">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,10,0" SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextBrush}" />
+                    <TextBlock x:Name="plus" Grid.Column="2" Text="＋ 追加" VerticalAlignment="Center" Margin="8,0,4,0"
+                               Foreground="{DynamicResource AccentBrush}" Visibility="Hidden" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="row" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="row" Property="Background" Value="{DynamicResource CardHoverBrush}" />
+                    <Setter TargetName="plus" Property="Visibility" Value="Visible" />
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="Tile">
+            <Border x:Name="tile" Background="Transparent" CornerRadius="10" Padding="4,6" Margin="2"
+                    Width="{DynamicResource TileWidth}" Cursor="Hand" ToolTip="{Binding ToolTipText}"
+                    MouseLeftButtonUp="Tile_Click" Tag="{Binding}" ContextMenuOpening="Tile_ContextMenuOpening">
+                <Border.ContextMenu>
+                    <ContextMenu />
+                </Border.ContextMenu>
+                <StackPanel>
+                    <Grid Width="{DynamicResource TileIconSize}" Height="{DynamicResource TileIconSize}" HorizontalAlignment="Center">
+                        <Border CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" Visibility="{Binding FallbackVisibility}">
+                            <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       FontSize="{DynamicResource AppFontSizeLarge}" Foreground="{DynamicResource AccentBrush}" />
+                        </Border>
+                        <Image Source="{Binding Icon}" RenderOptions.BitmapScalingMode="HighQuality" Stretch="Uniform" />
+                    </Grid>
+                    <TextBlock Text="{Binding DisplayName}" Visibility="{DynamicResource TileNameVisibility}"
+                               TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                               MaxHeight="34" Margin="0,5,0,0" LineHeight="16" LineStackingStrategy="BlockLineHeight"
+                               FontSize="{DynamicResource AppFontSizeSmall}" Foreground="{DynamicResource TextBrush}" />
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="tile" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource CardHoverBrush}" />
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="FAVORITES" Style="{StaticResource WidgetTitle}" />
+
+        <TextBox x:Name="AppSearch" Grid.Row="1" Style="{StaticResource SearchBox}" Tag="インストール済みアプリを検索して追加..."
+                 TextChanged="AppSearch_TextChanged" PreviewKeyDown="AppSearch_PreviewKeyDown" GotKeyboardFocus="AppSearch_GotFocus" />
+
+        <Grid Grid.Row="2" Margin="0,8,0,0">
+            <!-- お気に入り -->
+            <ScrollViewer x:Name="TileScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="TileList" ItemTemplate="{StaticResource Tile}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <TextBlock x:Name="EmptyHint" Style="{StaticResource SubText}" TextAlignment="Center" TextWrapping="Wrap"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12" IsHitTestVisible="False"
+                       Text="ファイル・フォルダ・アプリをここへドラッグ＆ドロップ&#10;Ctrl+V で貼り付け / 右クリックメニューからも追加できます" />
+
+            <!-- ドロップ時のハイライト -->
+            <Rectangle x:Name="DropHighlight" Visibility="Collapsed" RadiusX="10" RadiusY="10" IsHitTestVisible="False"
+                       Fill="{DynamicResource AccentSoftBrush}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" StrokeDashArray="4 3" />
+
+            <!-- アプリ検索結果 -->
+            <Border x:Name="ResultPanel" Visibility="Collapsed" Background="{DynamicResource SurfaceBrush}" CornerRadius="10"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="4">
+                <Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="ResultList" ItemTemplate="{StaticResource AppResult}" />
+                    </ScrollViewer>
+                    <TextBlock x:Name="ResultStatus" Style="{StaticResource SubText}" HorizontalAlignment="Center"
+                               VerticalAlignment="Center" Visibility="Collapsed" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border x:Name="Toast" Grid.Row="3" Style="{StaticResource Card}" Margin="0,6,0,0" Padding="10,5" Visibility="Collapsed">
+            <TextBlock x:Name="ToastText" Style="{StaticResource SubText}" TextWrapping="Wrap" />
+        </Border>
+    </Grid>
+</UserControl>
