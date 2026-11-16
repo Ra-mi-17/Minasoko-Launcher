@@ -4,9 +4,9 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using MyWidgetsApp.Services;
+using MinasokoLauncher.Services;
 
-namespace MyWidgetsApp.Views
+namespace MinasokoLauncher.Views
 {
     /// <summary>
     /// お気に入り・タスク管理・ハードウェアモニターを1つのウィンドウにまとめたビュー。

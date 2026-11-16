@@ -9,9 +9,9 @@ using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using MyWidgetsApp.Services;
+using MinasokoLauncher.Services;
 
-namespace MyWidgetsApp.Views
+namespace MinasokoLauncher.Views
 {
     public partial class SettingsWindow : Window
     {
@@ -59,7 +59,7 @@ namespace MyWidgetsApp.Views
             FontSizeText.Text = $"{S.FontSize:0} pt";
             PinCheck.IsChecked = S.PinToDesktop;
             StartupCheck.IsChecked = StartupManager.IsEnabled;
-            VersionText.Text = $"MyWidgetsApp  v{typeof(App).Assembly.GetName().Version?.ToString(3)}";
+            VersionText.Text = $"Minasoko-Launcher  v{typeof(App).Assembly.GetName().Version?.ToString(3)}";
 
             // フォント一覧のスクロールでページ全体がスクロールしないようにする
             FontList.RequestBringIntoView += (s, e) => e.Handled = true;

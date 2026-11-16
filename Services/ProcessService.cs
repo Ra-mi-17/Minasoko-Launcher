@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
-using static MyWidgetsApp.Services.NativeMethods;
+using static MinasokoLauncher.Services.NativeMethods;
 
-namespace MyWidgetsApp.Services
+namespace MinasokoLauncher.Services
 {
     /// <summary>同じ実行ファイル名のプロセスをまとめたもの</summary>
     public class ProcessGroup

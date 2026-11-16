@@ -1,11 +1,11 @@
-# MyWidgetsApp
+# Minasoko-Launcher
 
 デスクトップの最背面に常駐するウィジェットアプリ (WPF / .NET 8)。
 お気に入り (ショートカット)・タスク管理・ハードウェアモニターを 1 つのウィンドウにまとめています。
 
 ## ダウンロード (使うだけの人向け)
 
-[Releases](../../releases/latest) から `MyWidgetsApp-v1.0.0-win-x64.zip` をダウンロードし、展開した `MyWidgetsApp.exe` を起動してください。
+[Releases](../../releases/latest) から `Minasoko-Launcher-v1.0.0-win-x64.zip` をダウンロードし、展開した `Minasoko-Launcher.exe` を起動してください。
 .NET のインストールは不要です (Windows 10 / 11 64 ビット)。
 
 使い方は **[説明書](説明書.md)** を見てください。
@@ -16,7 +16,7 @@
 
 ```
 dotnet build -c Release
-bin\Release\net8.0-windows\MyWidgetsApp.exe
+bin\Release\net8.0-windows\Minasoko-Launcher.exe
 ```
 
 配布用の単一 exe (.NET 不要) を作る場合:
@@ -55,7 +55,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 ## データ
 
-設定・お気に入り・保存キーワード・ウィンドウ位置は `%APPDATA%\MyWidgetsApp\settings.json` に保存されます。差し替えたアイコン画像は同じフォルダの `icons\` にコピーされます。
+設定・お気に入り・保存キーワード・ウィンドウ位置は `%APPDATA%\Minasoko-Launcher\settings.json` に保存されます。差し替えたアイコン画像は同じフォルダの `icons\` にコピーされます。
 
 ## 注意
 

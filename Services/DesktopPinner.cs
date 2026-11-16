@@ -4,9 +4,9 @@ using System.Text;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
-using static MyWidgetsApp.Services.NativeMethods;
+using static MinasokoLauncher.Services.NativeMethods;
 
-namespace MyWidgetsApp.Services
+namespace MinasokoLauncher.Services
 {
     /// <summary>
     /// ウィンドウをデスクトップの最背面 (デスクトップ画面のすぐ上) に固定する。

@@ -13,9 +13,9 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
-using MyWidgetsApp.Services;
+using MinasokoLauncher.Services;
 
-namespace MyWidgetsApp.Views
+namespace MinasokoLauncher.Views
 {
     public class FavoriteView : INotifyPropertyChanged
     {

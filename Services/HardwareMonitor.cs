@@ -6,9 +6,9 @@ using System.Linq;
 using System.Net.NetworkInformation;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
-using static MyWidgetsApp.Services.NativeMethods;
+using static MinasokoLauncher.Services.NativeMethods;
 
-namespace MyWidgetsApp.Services
+namespace MinasokoLauncher.Services
 {
     public class DriveSample
     {

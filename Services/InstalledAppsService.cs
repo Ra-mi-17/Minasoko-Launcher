@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MyWidgetsApp.Services
+namespace MinasokoLauncher.Services
 {
     public class InstalledApp
     {

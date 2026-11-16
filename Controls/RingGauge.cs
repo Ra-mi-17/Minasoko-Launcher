@@ -2,7 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Media;
 
-namespace MyWidgetsApp.Controls
+namespace MinasokoLauncher.Controls
 {
     /// <summary>270°の円弧ゲージ</summary>
     public class RingGauge : FrameworkElement

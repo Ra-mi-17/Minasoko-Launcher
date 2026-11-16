@@ -4,9 +4,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using MyWidgetsApp.Services;
+using MinasokoLauncher.Services;
 
-namespace MyWidgetsApp.Views
+namespace MinasokoLauncher.Views
 {
     /// <summary>ウィジェットの中身が実装するインターフェース</summary>
     public interface IWidget : IDisposable
@@ -36,7 +36,7 @@ namespace MyWidgetsApp.Views
             InitializeComponent();
             WidgetId = id;
             WidgetName = name;
-            Title = "MyWidgetsApp - " + name;
+            Title = name;
             _content = content;
             Host.Content = content;
 

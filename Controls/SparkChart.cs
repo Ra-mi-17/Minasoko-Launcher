@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
 
-namespace MyWidgetsApp.Controls
+namespace MinasokoLauncher.Controls
 {
     /// <summary>
     /// 軽量な時系列エリアチャート。最大2系列。

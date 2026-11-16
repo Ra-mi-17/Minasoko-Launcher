@@ -4,7 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows.Threading;
 
-namespace MyWidgetsApp.Services
+namespace MinasokoLauncher.Services
 {
     public class WindowPlacement
     {
@@ -51,7 +51,7 @@ namespace MyWidgetsApp.Services
     public static class SettingsService
     {
         public static string DataDir { get; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MyWidgetsApp");
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Minasoko-Launcher");
         public static string IconDir { get; } = Path.Combine(DataDir, "icons");
         private static string FilePath => Path.Combine(DataDir, "settings.json");
 
@@ -62,8 +62,13 @@ namespace MyWidgetsApp.Services
 
         public static event Action Changed;
 
+        /// <summary>旧名 (MyWidgetsApp) 時代のデータフォルダ</summary>
+        private static string LegacyDataDir { get; } = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MyWidgetsApp");
+
         public static void Load()
         {
+            bool migrated = MigrateLegacyData();
             try
             {
                 Directory.CreateDirectory(DataDir);
@@ -84,6 +89,35 @@ namespace MyWidgetsApp.Services
             Current.Favorites ??= new List<FavoriteItem>();
             Current.Windows ??= new Dictionary<string, WindowPlacement>();
             Current.SectionWeights ??= new Dictionary<string, List<double>>();
+
+            if (migrated)
+            {
+                // 差し替えアイコンのパスを新しいフォルダに付け替える
+                foreach (var f in Current.Favorites)
+                    if (!string.IsNullOrEmpty(f.CustomIconPath) &&
+                        f.CustomIconPath.StartsWith(LegacyDataDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                        f.CustomIconPath = DataDir + f.CustomIconPath.Substring(LegacyDataDir.Length);
+                SaveNow();
+            }
+        }
+
+        /// <summary>
+        /// 旧名のデータフォルダがあり、新しいフォルダがまだ無ければ中身をコピーして引き継ぐ。
+        /// 旧フォルダは念のため残しておく。
+        /// </summary>
+        private static bool MigrateLegacyData()
+        {
+            try
+            {
+                if (Directory.Exists(DataDir) || !Directory.Exists(LegacyDataDir)) return false;
+                foreach (var dir in Directory.GetDirectories(LegacyDataDir, "*", SearchOption.AllDirectories))
+                    Directory.CreateDirectory(DataDir + dir.Substring(LegacyDataDir.Length));
+                Directory.CreateDirectory(DataDir);
+                foreach (var file in Directory.GetFiles(LegacyDataDir, "*", SearchOption.AllDirectories))
+                    File.Copy(file, DataDir + file.Substring(LegacyDataDir.Length), false);
+                return true;
+            }
+            catch { return false; }
         }
 
         /// <summary>設定変更を通知し、少し待ってから保存する。</summary>

@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace MyWidgetsApp.Services
+namespace MinasokoLauncher.Services
 {
     internal static class NativeMethods
     {

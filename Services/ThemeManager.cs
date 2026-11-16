@@ -4,7 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 
-namespace MyWidgetsApp.Services
+namespace MinasokoLauncher.Services
 {
     public class ThemeDefinition
     {

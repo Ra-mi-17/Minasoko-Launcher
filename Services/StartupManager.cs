@@ -2,13 +2,13 @@ using System;
 using System.Diagnostics;
 using Microsoft.Win32;
 
-namespace MyWidgetsApp.Services
+namespace MinasokoLauncher.Services
 {
     /// <summary>Windows ログオン時の自動起動 (HKCU\...\Run)</summary>
     public static class StartupManager
     {
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        private const string ValueName = "MyWidgetsApp";
+        private const string ValueName = "Minasoko-Launcher";
 
         private static string ExePath => Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName;
 
@@ -33,6 +33,19 @@ namespace MyWidgetsApp.Services
                 }
                 catch { }
             }
+        }
+
+        /// <summary>旧名 (MyWidgetsApp) で自動起動が登録されていたら、新しい名前とこの exe で登録し直す</summary>
+        public static void MigrateLegacy()
+        {
+            try
+            {
+                using var k = Registry.CurrentUser.OpenSubKey(RunKey, true);
+                if (k?.GetValue("MyWidgetsApp") == null) return;
+                k.DeleteValue("MyWidgetsApp", false);
+                k.SetValue(ValueName, $"\"{ExePath}\"");
+            }
+            catch { }
         }
     }
 }

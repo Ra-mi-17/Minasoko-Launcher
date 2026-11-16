@@ -4,9 +4,9 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using static MyWidgetsApp.Services.NativeMethods;
+using static MinasokoLauncher.Services.NativeMethods;
 
-namespace MyWidgetsApp.Services
+namespace MinasokoLauncher.Services
 {
     public static class IconHelper
     {

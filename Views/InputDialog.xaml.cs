@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 
-namespace MyWidgetsApp.Views
+namespace MinasokoLauncher.Views
 {
     public partial class InputDialog : Window
     {

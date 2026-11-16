@@ -1,7 +1,7 @@
-<UserControl x:Class="MyWidgetsApp.Views.DashboardView"
+<UserControl x:Class="MinasokoLauncher.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:MyWidgetsApp.Views">
+             xmlns:local="clr-namespace:MinasokoLauncher.Views">
     <UserControl.Resources>
         <!-- 機能の区切り線。移動 / サイズ変更モードのときだけドラッグで幅を変えられる -->
         <Style x:Key="SectionSplitter" TargetType="GridSplitter">

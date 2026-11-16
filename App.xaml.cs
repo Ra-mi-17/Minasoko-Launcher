@@ -4,12 +4,12 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
-using MyWidgetsApp.Services;
-using MyWidgetsApp.Views;
+using MinasokoLauncher.Services;
+using MinasokoLauncher.Views;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
 
-namespace MyWidgetsApp
+namespace MinasokoLauncher
 {
     public partial class App : Application
     {
@@ -18,7 +18,7 @@ namespace MyWidgetsApp
         /// <summary>ウィジェット定義: ID, 表示名, 既定サイズ</summary>
         private static readonly (string Id, string Name, double W, double H)[] WidgetDefs =
         {
-            ("main", "MyWidgetsApp", 1000, 580),
+            ("main", "Minasoko-Launcher", 1000, 580),
         };
 
         private readonly Dictionary<string, WidgetWindow> _windows = new Dictionary<string, WidgetWindow>();
@@ -28,10 +28,10 @@ namespace MyWidgetsApp
 
         protected override void OnStartup(StartupEventArgs e)
         {
-            _mutex = new Mutex(true, "MyWidgetsApp_SingleInstance_8F3A", out bool created);
+            _mutex = new Mutex(true, "MinasokoLauncher_SingleInstance_8F3A", out bool created);
             if (!created)
             {
-                MessageBox.Show("MyWidgetsApp は既に起動しています。\nタスクトレイのアイコンから操作できます。", "MyWidgetsApp");
+                MessageBox.Show("Minasoko-Launcher は既に起動しています。\nタスクトレイのアイコンから操作できます。", "Minasoko-Launcher");
                 Shutdown();
                 return;
             }
@@ -40,6 +40,7 @@ namespace MyWidgetsApp
             DispatcherUnhandledException += (s, ex) => { LogError(ex.Exception); ex.Handled = true; };
 
             SettingsService.Load();
+            StartupManager.MigrateLegacy();
             using (var g = Drawing.Graphics.FromHwnd(IntPtr.Zero)) IconHelper.DpiScale = g.DpiX / 96.0;
             ThemeManager.Apply();
             SettingsService.Changed += () =>
@@ -56,7 +57,7 @@ namespace MyWidgetsApp
             if (e.Args.Contains("--settings")) OpenSettings();
         }
 
-        /// <summary>予期しないエラーを %APPDATA%\MyWidgetsApp\error.log に記録</summary>
+        /// <summary>予期しないエラーを %APPDATA%\Minasoko-Launcher\error.log に記録</summary>
         public static void LogError(Exception ex)
         {
             try
@@ -204,7 +205,7 @@ namespace MyWidgetsApp
 
         private void CreateTray()
         {
-            _tray = new Forms.NotifyIcon { Text = "MyWidgetsApp", Visible = true };
+            _tray = new Forms.NotifyIcon { Text = "Minasoko-Launcher", Visible = true };
             UpdateTrayIcon();
             var menu = new Forms.ContextMenuStrip();
             menu.Opening += (s, e) =>

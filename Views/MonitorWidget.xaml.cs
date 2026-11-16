@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using MyWidgetsApp.Services;
+using MinasokoLauncher.Services;
 
-namespace MyWidgetsApp.Views
+namespace MinasokoLauncher.Views
 {
     public partial class MonitorWidget : UserControl, IWidget
     {
