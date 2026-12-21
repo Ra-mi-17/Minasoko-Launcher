@@ -37,6 +37,14 @@ namespace MinasokoLauncher.Views
 
         public void Refresh() => Raise(string.Empty);
 
+        private bool _isDragging;
+        /// <summary>移動モードで並べ替えのためにドラッグ中か</summary>
+        public bool IsDragging
+        {
+            get => _isDragging;
+            set { _isDragging = value; Raise(nameof(IsDragging)); }
+        }
+
         public void LoadIcon()
         {
             var item = Item;
@@ -69,9 +77,16 @@ namespace MinasokoLauncher.Views
         private readonly DispatcherTimer _searchTimer;
         private List<InstalledApp> _installed;
 
+        /// <summary>並べ替えドラッグ用のデータ形式 (アプリ内だけで使う)</summary>
+        private const string FavoriteDragFormat = "MinasokoLauncher.Favorite";
+        private bool _editMode;
+        private FavoriteView _dragCandidate;
+        private Point _dragStart;
+
         public FavoritesWidget()
         {
             InitializeComponent();
+            Resources["TileCursor"] = Cursors.Hand;
             foreach (var f in SettingsService.Current.Favorites) _items.Add(new FavoriteView(f));
             TileList.ItemsSource = _items;
             _items.CollectionChanged += (s, e) => UpdateEmptyHint();
@@ -175,6 +190,11 @@ namespace MinasokoLauncher.Views
 
         private void OnDragOver(object sender, DragEventArgs e)
         {
+            if (e.Data.GetDataPresent(FavoriteDragFormat))
+            {
+                ReorderDragOver(e);
+                return;
+            }
             e.Effects = CanAccept(e.Data) ? DragDropEffects.Link | DragDropEffects.Copy : DragDropEffects.None;
             if ((e.AllowedEffects & DragDropEffects.Link) != 0 && e.Effects != DragDropEffects.None) e.Effects = DragDropEffects.Link;
             else if (e.Effects != DragDropEffects.None) e.Effects = DragDropEffects.Copy;
@@ -187,8 +207,76 @@ namespace MinasokoLauncher.Views
         private void OnDrop(object sender, DragEventArgs e)
         {
             DropHighlight.Visibility = Visibility.Collapsed;
-            AddFromDataObject(e.Data);
             e.Handled = true;
+            if (e.Data.GetDataPresent(FavoriteDragFormat)) return; // 並べ替えはドラッグ中に反映済み
+            AddFromDataObject(e.Data);
+        }
+
+        // ================= 並べ替え (移動 / サイズ変更モード中) =================
+
+        public void OnEditModeChanged(bool editing)
+        {
+            _editMode = editing;
+            _dragCandidate = null;
+            Resources["TileCursor"] = editing ? Cursors.SizeAll : Cursors.Hand;
+        }
+
+        private void Tile_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (!_editMode) return;
+            _dragCandidate = (sender as FrameworkElement)?.Tag as FavoriteView;
+            _dragStart = e.GetPosition(this);
+        }
+
+        private void Tile_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (!_editMode || _dragCandidate == null) return;
+            if (e.LeftButton != MouseButtonState.Pressed) { _dragCandidate = null; return; }
+            var p = e.GetPosition(this);
+            if (Math.Abs(p.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(p.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+
+            var v = _dragCandidate;
+            _dragCandidate = null;
+            v.IsDragging = true;
+            try
+            {
+                DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(FavoriteDragFormat, v), DragDropEffects.Move);
+            }
+            finally
+            {
+                v.IsDragging = false;
+                SaveOrder();
+            }
+        }
+
+        /// <summary>ドラッグ中の項目を、マウスの下にある項目の位置へ移動する (離す前から並びが変わって見える)</summary>
+        private void ReorderDragOver(DragEventArgs e)
+        {
+            e.Handled = true;
+            DropHighlight.Visibility = Visibility.Collapsed;
+            e.Effects = DragDropEffects.Move;
+            if (e.Data.GetData(FavoriteDragFormat) is not FavoriteView dragged) return;
+            var target = FindTileView(e.OriginalSource as DependencyObject);
+            if (target == null || target == dragged) return;
+            int from = _items.IndexOf(dragged), to = _items.IndexOf(target);
+            if (from >= 0 && to >= 0) _items.Move(from, to);
+        }
+
+        private static FavoriteView FindTileView(DependencyObject d)
+        {
+            while (d != null)
+            {
+                if (d is FrameworkElement fe && fe.Tag is FavoriteView v) return v;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return null;
+        }
+
+        private void SaveOrder()
+        {
+            SettingsService.Current.Favorites = _items.Select(x => x.Item).ToList();
+            SettingsService.Save();
         }
 
         private void Paste()
@@ -246,6 +334,7 @@ namespace MinasokoLauncher.Views
 
         private void Tile_Click(object sender, MouseButtonEventArgs e)
         {
+            if (_editMode) return; // 移動モード中はクリックで起動しない (並べ替え用)
             if ((sender as FrameworkElement)?.Tag is FavoriteView v) Launch(v.Item);
         }
 

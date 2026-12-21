@@ -46,12 +46,39 @@ namespace MinasokoLauncher.Services
         public List<string> SavedKeywords { get; set; } = new List<string>();
         public List<FavoriteItem> Favorites { get; set; } = new List<FavoriteItem>();
         public Dictionary<string, WindowPlacement> Windows { get; set; } = new Dictionary<string, WindowPlacement>();
+        /// <summary>3 機能の配置 (null なら初回表示時にウィンドウ幅から決める)</summary>
+        public LayoutNode Layout { get; set; }
+        /// <summary>この設定を最後に保存したアプリのバージョン (更新時のバックアップ判定用)</summary>
+        public string LastVersion { get; set; }
+    }
+
+    /// <summary>
+    /// 配置のツリー。葉 (Section あり) が 1 つの機能、それ以外は子を横 (Vertical=false) または縦 (Vertical=true) に並べる。
+    /// Weights は子ごとの幅 (高さ) の比率。
+    /// </summary>
+    public class LayoutNode
+    {
+        /// <summary>機能 ID ("fav" / "tasks" / "mon")。分割ノードでは null</summary>
+        public string Section { get; set; }
+        public bool Vertical { get; set; }
+        public List<LayoutNode> Children { get; set; }
+        public List<double> Weights { get; set; }
+
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool IsLeaf => Section != null;
     }
 
     public static class SettingsService
     {
-        public static string DataDir { get; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Minasoko-Launcher");
+        /// <summary>
+        /// 開発・テスト用: 環境変数 MINASOKO_DATA_DIR があれば、そのフォルダを設定の保存先にする。
+        /// このときは普段使いのアプリと同時に起動でき、自動起動 (レジストリ) にも触れない。
+        /// </summary>
+        public static bool IsTestMode { get; } = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MINASOKO_DATA_DIR"));
+
+        public static string DataDir { get; } = IsTestMode
+            ? Path.GetFullPath(Environment.GetEnvironmentVariable("MINASOKO_DATA_DIR"))
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Minasoko-Launcher");
         public static string IconDir { get; } = Path.Combine(DataDir, "icons");
         private static string FilePath => Path.Combine(DataDir, "settings.json");
 
@@ -68,7 +95,7 @@ namespace MinasokoLauncher.Services
 
         public static void Load()
         {
-            bool migrated = MigrateLegacyData();
+            bool migrated = !IsTestMode && MigrateLegacyData();
             try
             {
                 Directory.CreateDirectory(DataDir);
@@ -89,6 +116,7 @@ namespace MinasokoLauncher.Services
             Current.Favorites ??= new List<FavoriteItem>();
             Current.Windows ??= new Dictionary<string, WindowPlacement>();
             Current.SectionWeights ??= new Dictionary<string, List<double>>();
+            BackupOnVersionChange();
 
             if (migrated)
             {
@@ -99,6 +127,30 @@ namespace MinasokoLauncher.Services
                         f.CustomIconPath = DataDir + f.CustomIconPath.Substring(LegacyDataDir.Length);
                 SaveNow();
             }
+        }
+
+        public static string AppVersion { get; } =
+            typeof(SettingsService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
+        /// <summary>
+        /// 別のバージョンで保存された設定を初めて読み込んだとき (= アップデート直後)、
+        /// 念のため元の settings.json を settings.backup-v(旧バージョン).json として残す。
+        /// </summary>
+        private static void BackupOnVersionChange()
+        {
+            if (Current.LastVersion == AppVersion) return;
+            try
+            {
+                if (File.Exists(FilePath))
+                {
+                    string old = string.IsNullOrEmpty(Current.LastVersion) ? "1.0.0" : Current.LastVersion;
+                    string backup = Path.Combine(DataDir, $"settings.backup-v{old}.json");
+                    if (!File.Exists(backup)) File.Copy(FilePath, backup);
+                }
+            }
+            catch { }
+            Current.LastVersion = AppVersion;
+            SaveNow();
         }
 
         /// <summary>

@@ -23,6 +23,8 @@ namespace MinasokoLauncher.Views
         private Timer _timer;
         private int _busy;
         private string _driveKey;
+        private string _gpuName = "GPU";
+        private string _gpuTip;
 
         public MonitorWidget()
         {
@@ -46,7 +48,8 @@ namespace MinasokoLauncher.Views
                 {
                     _monitor = new HardwareMonitor();
                     var cpu = _monitor.CpuName; var gpu = _monitor.GpuName;
-                    Dispatcher.BeginInvoke(new Action(() => { CpuCard.ToolTip = cpu; GpuCard.ToolTip = gpu; }));
+                    var status = _monitor.GpuStatus;
+                    Dispatcher.BeginInvoke(new Action(() => { CpuCard.ToolTip = cpu; _gpuName = gpu; SetGpuTip(status); }));
                     return; // 初回は差分の基準値を取るだけ
                 }
                 var s = _monitor.Sample();
@@ -72,6 +75,7 @@ namespace MinasokoLauncher.Views
                 GpuValue.Text = $"{s.GpuPercent:0}%";
                 GpuChart.Push(s.GpuPercent);
             }
+            SetGpuTip(double.IsNaN(s.GpuPercent) ? s.GpuStatus ?? "不明なエラー" : null);
 
             MemValue.Text = $"{s.MemPercent:0}%";
             MemDetail.Text = $"  {s.MemUsed / 1073741824.0:0.0} / {s.MemTotal / 1073741824.0:0.0} GB";
@@ -94,6 +98,17 @@ namespace MinasokoLauncher.Views
                     Tip = $"{d.Name} {d.Label}\n使用 {ProcessService.FormatBytes(d.Used)} / {ProcessService.FormatBytes(d.Total)}",
                 }).ToList();
             }
+        }
+
+        /// <summary>GPU 欄のツールチップ。取得できないときは理由を出す (表示中に消えないよう、変わったときだけ差し替え)</summary>
+        private void SetGpuTip(string error)
+        {
+            string tip = error == null
+                ? _gpuName
+                : $"{_gpuName}\n\n使用率を取得できません:\n{error}\n\n{HardwareMonitor.GpuRetrySamples} 秒ごとに再試行します。詳細は error.log に記録されています。";
+            if (tip == _gpuTip) return;
+            _gpuTip = tip;
+            GpuCard.ToolTip = new TextBlock { Text = tip, TextWrapping = TextWrapping.Wrap, MaxWidth = 360 };
         }
 
         private static string FormatRate(double bytesPerSec)

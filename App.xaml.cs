@@ -28,7 +28,8 @@ namespace MinasokoLauncher
 
         protected override void OnStartup(StartupEventArgs e)
         {
-            _mutex = new Mutex(true, "MinasokoLauncher_SingleInstance_8F3A", out bool created);
+            string mutexName = "MinasokoLauncher_SingleInstance_8F3A" + (SettingsService.IsTestMode ? "_test" : "");
+            _mutex = new Mutex(true, mutexName, out bool created);
             if (!created)
             {
                 MessageBox.Show("Minasoko-Launcher は既に起動しています。\nタスクトレイのアイコンから操作できます。", "Minasoko-Launcher");
@@ -40,7 +41,11 @@ namespace MinasokoLauncher
             DispatcherUnhandledException += (s, ex) => { LogError(ex.Exception); ex.Handled = true; };
 
             SettingsService.Load();
-            StartupManager.MigrateLegacy();
+            if (!SettingsService.IsTestMode)
+            {
+                StartupManager.MigrateLegacy();
+                StartupManager.RefreshPath();
+            }
             using (var g = Drawing.Graphics.FromHwnd(IntPtr.Zero)) IconHelper.DpiScale = g.DpiX / 96.0;
             ThemeManager.Apply();
             SettingsService.Changed += () =>
@@ -58,16 +63,7 @@ namespace MinasokoLauncher
         }
 
         /// <summary>予期しないエラーを %APPDATA%\Minasoko-Launcher\error.log に記録</summary>
-        public static void LogError(Exception ex)
-        {
-            try
-            {
-                System.IO.Directory.CreateDirectory(SettingsService.DataDir);
-                System.IO.File.AppendAllText(System.IO.Path.Combine(SettingsService.DataDir, "error.log"),
-                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}{Environment.NewLine}");
-            }
-            catch { }
-        }
+        public static void LogError(Exception ex) => Logger.Error(ex);
 
         // ---------------- widgets ----------------
 

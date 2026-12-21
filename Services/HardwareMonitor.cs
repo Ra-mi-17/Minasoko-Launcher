@@ -24,6 +24,8 @@ namespace MinasokoLauncher.Services
         public double CpuPercent;
         public double CpuGHz;
         public double GpuPercent = double.NaN;
+        /// <summary>GPU 使用率を取得できないときの理由 (取得できていれば null)</summary>
+        public string GpuStatus;
         public double MemPercent;
         public ulong MemUsed;
         public ulong MemTotal;
@@ -42,7 +44,15 @@ namespace MinasokoLauncher.Services
         private readonly PerformanceCounter _cpuPerf;
         private readonly double _baseMHz;
 
+        /// <summary>GPU 使用率を取得できないときの理由 (取得できていれば null)</summary>
+        public string GpuStatus { get; private set; }
+
+        /// <summary>GPU カウンターを開けなかったとき、何回の計測ごとに開き直すか (1 回 ≒ 1 秒)</summary>
+        public const int GpuRetrySamples = 30;
+
         private PerformanceCounterCategory _gpuCategory;
+        private int _gpuRetryCount;
+        private bool _gpuEverFailed;
         private Dictionary<string, CounterSample> _gpuPrev = new Dictionary<string, CounterSample>();
         private static readonly Regex GpuEngineKey = new Regex(@"luid_0x[0-9a-fA-F]+_0x[0-9a-fA-F]+_phys_\d+_eng_\d+", RegexOptions.Compiled);
 
@@ -65,12 +75,7 @@ namespace MinasokoLauncher.Services
             }
             catch { _cpuPerf = null; }
 
-            try
-            {
-                if (PerformanceCounterCategory.Exists("GPU Engine"))
-                    _gpuCategory = new PerformanceCounterCategory("GPU Engine");
-            }
-            catch { _gpuCategory = null; }
+            TryOpenGpu();
 
             GetSystemTimes(out var idle, out var kernel, out var user);
             _prevIdle = idle.Value; _prevKernel = kernel.Value; _prevUser = user.Value;
@@ -100,7 +105,14 @@ namespace MinasokoLauncher.Services
             }
             catch { s.CpuGHz = _baseMHz / 1000.0; }
 
+            // 起動直後 (自動起動時など) はカウンターがまだ用意されていないことがあるので、開けるまで定期的に再試行
+            if (_gpuCategory == null && ++_gpuRetryCount >= GpuRetrySamples)
+            {
+                _gpuRetryCount = 0;
+                TryOpenGpu();
+            }
             s.GpuPercent = ReadGpu();
+            s.GpuStatus = GpuStatus;
 
             var mem = GetMemoryStatus();
             s.MemTotal = mem.ullTotalPhys;
@@ -121,6 +133,36 @@ namespace MinasokoLauncher.Services
             return s;
         }
 
+        private void TryOpenGpu()
+        {
+            try
+            {
+                if (PerformanceCounterCategory.Exists("GPU Engine"))
+                {
+                    _gpuCategory = new PerformanceCounterCategory("GPU Engine");
+                    _gpuPrev.Clear();
+                }
+                else
+                {
+                    _gpuCategory = null;
+                    SetGpuError("「GPU Engine」パフォーマンスカウンターがありません。GPU ドライバーが未導入・未対応 (WDDM 2.0 未満)、" +
+                                "またはパフォーマンスカウンターが無効・破損している可能性があります");
+                }
+            }
+            catch (Exception ex)
+            {
+                _gpuCategory = null;
+                SetGpuError($"「GPU Engine」パフォーマンスカウンターを開けません ({ex.GetType().Name}: {ex.Message})");
+            }
+        }
+
+        private void SetGpuError(string reason)
+        {
+            GpuStatus = reason;
+            _gpuEverFailed = true;
+            Logger.Once("gpu:" + reason, $"GPU 使用率を取得できません: {reason} [GPU: {GpuName}]");
+        }
+
         private double ReadGpu()
         {
             if (_gpuCategory == null) return double.NaN;
@@ -137,7 +179,17 @@ namespace MinasokoLauncher.Services
                     }
                     if (util != null) break;
                 }
-                if (util == null) return double.NaN;
+                if (util == null)
+                {
+                    // インスタンスが 1 つも無い (GPU を使っているプロセスが無い) 場合もここに来るので、カテゴリは開いたまま次回も読む
+                    SetGpuError("「GPU Engine」カウンターに使用率 (Utilization Percentage) のデータがありません");
+                    return double.NaN;
+                }
+                if (GpuStatus != null)
+                {
+                    GpuStatus = null;
+                    if (_gpuEverFailed) Logger.Once("gpu:recovered", "GPU 使用率を取得できるようになりました (再試行で回復)");
+                }
 
                 var current = new Dictionary<string, CounterSample>();
                 var perEngine = new Dictionary<string, double>();
@@ -154,7 +206,14 @@ namespace MinasokoLauncher.Services
                 _gpuPrev = current;
                 return perEngine.Count == 0 ? 0 : Math.Clamp(perEngine.Values.Max(), 0, 100);
             }
-            catch { return double.NaN; }
+            catch (Exception ex)
+            {
+                // 読み取りに失敗したらカテゴリを開き直すところからやり直す
+                _gpuCategory = null;
+                _gpuRetryCount = 0;
+                SetGpuError($"「GPU Engine」カウンターの読み取りに失敗しました ({ex.GetType().Name}: {ex.Message})");
+                return double.NaN;
+            }
         }
 
         private static void ReadNetTotals(out long rx, out long tx)

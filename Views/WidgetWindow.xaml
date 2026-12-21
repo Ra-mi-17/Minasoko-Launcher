@@ -11,34 +11,30 @@
     <Grid>
         <Border x:Name="Root" Background="{DynamicResource BgBrush}" CornerRadius="16"
                 BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!-- 移動モード時のみ表示されるバー -->
-                <Border x:Name="EditBar" Visibility="Collapsed" Background="{DynamicResource AccentSoftBrush}"
-                        CornerRadius="15,15,0,0" Height="32" Cursor="SizeAll"
-                        MouseLeftButtonDown="EditBar_MouseLeftButtonDown">
-                    <Grid Margin="12,0,6,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="M0,0 h2 v2 h-2z M4,0 h2 v2 h-2z M0,4 h2 v2 h-2z M4,4 h2 v2 h-2z M0,8 h2 v2 h-2z M4,8 h2 v2 h-2z"
-                                  Fill="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBlock Text="ドラッグで移動 / 右下でサイズ変更" Foreground="{DynamicResource SubTextBrush}"
-                                       FontSize="{DynamicResource AppFontSizeSmall}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <Button Content="完了" HorizontalAlignment="Right" Style="{StaticResource AccentButton}" Padding="12,2"
-                                Click="DoneButton_Click" Cursor="Hand" />
-                    </Grid>
-                </Border>
-
-                <ContentPresenter x:Name="Host" Grid.Row="1" Margin="14,12,14,12" />
-            </Grid>
+            <ContentPresenter x:Name="Host" Margin="14,12,14,12" />
         </Border>
 
         <Rectangle x:Name="EditOutline" Visibility="Collapsed" RadiusX="16" RadiusY="16" IsHitTestVisible="False"
                    Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" StrokeDashArray="4 3" />
+
+        <!-- 移動モード時のみ表示されるバー (中身の上に重ねて表示し、レイアウトをずらさない) -->
+        <Border x:Name="EditBar" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14"
+                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                CornerRadius="18" Height="36" Padding="14,0,5,0" Cursor="SizeAll"
+                ToolTip="ここをドラッグでウィンドウを移動 / 右下の角でサイズ変更&#10;区切り線で各機能の幅・高さを変更 / 各機能の「配置」をドラッグで並べ替え"
+                MouseLeftButtonDown="EditBar_MouseLeftButtonDown">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.35" />
+            </Border.Effect>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Path Data="M0,0 h2 v2 h-2z M4,0 h2 v2 h-2z M0,4 h2 v2 h-2z M4,4 h2 v2 h-2z M0,8 h2 v2 h-2z M4,8 h2 v2 h-2z"
+                      Fill="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="ドラッグで移動" Foreground="{DynamicResource SubTextBrush}"
+                           FontSize="{DynamicResource AppFontSizeSmall}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <Button Content="完了" Style="{StaticResource AccentButton}" Padding="14,3" VerticalAlignment="Center"
+                        Click="DoneButton_Click" Cursor="Hand" />
+            </StackPanel>
+        </Border>
 
         <Thumb x:Name="ResizeGrip" Visibility="Collapsed" Width="20" Height="20" Margin="0,0,3,3"
                HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" DragDelta="ResizeGrip_DragDelta">

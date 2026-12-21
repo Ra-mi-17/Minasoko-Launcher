@@ -35,6 +35,22 @@ namespace MinasokoLauncher.Services
             }
         }
 
+        /// <summary>
+        /// 自動起動がオンのまま新しいバージョンの exe を別の場所に置いて起動した場合、
+        /// 登録先を今起動している exe に付け替える (古い exe が起動され続けないように)。
+        /// </summary>
+        public static void RefreshPath()
+        {
+            try
+            {
+                using var k = Registry.CurrentUser.OpenSubKey(RunKey, true);
+                if (k?.GetValue(ValueName) is string v && !string.IsNullOrEmpty(ExePath) &&
+                    !v.Contains(ExePath, StringComparison.OrdinalIgnoreCase))
+                    k.SetValue(ValueName, $"\"{ExePath}\"");
+            }
+            catch { }
+        }
+
         /// <summary>旧名 (MyWidgetsApp) で自動起動が登録されていたら、新しい名前とこの exe で登録し直す</summary>
         public static void MigrateLegacy()
         {

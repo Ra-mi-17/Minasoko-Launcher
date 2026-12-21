@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:MinasokoLauncher.Views">
     <UserControl.Resources>
-        <!-- 機能の区切り線。移動 / サイズ変更モードのときだけドラッグで幅を変えられる -->
-        <Style x:Key="SectionSplitter" TargetType="GridSplitter">
+        <!-- 機能の区切り線 (左右に並んだ機能の間)。移動 / サイズ変更モードのときだけドラッグで幅を変えられる -->
+        <Style x:Key="SectionSplitterH" TargetType="GridSplitter">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="IsEnabled" Value="False" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -39,17 +39,48 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- 機能の区切り線 (上下に並んだ機能の間)。ドラッグで高さを変えられる -->
+        <Style x:Key="SectionSplitterV" TargetType="GridSplitter" BasedOn="{StaticResource SectionSplitterH}">
+            <Setter Property="ResizeDirection" Value="Rows" />
+            <Setter Property="Cursor" Value="SizeNS" />
+            <Setter Property="ToolTip" Value="ドラッグで高さを変更" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Grid Background="Transparent">
+                            <Rectangle x:Name="line" Height="1" Fill="{DynamicResource LineBrush}" VerticalAlignment="Center" />
+                            <Border x:Name="handle" Height="6" Width="48" CornerRadius="3" Background="{DynamicResource AccentBrush}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="True">
+                                <Setter TargetName="handle" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="line" Property="Fill" Value="{DynamicResource AccentSoftBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="handle" Property="Height" Value="8" />
+                                <Setter TargetName="line" Property="Fill" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="line" Property="Fill" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
     <Grid>
-        <!-- 3つの機能を並べるグリッド (行・列はウィンドウ幅に応じてコードで組み替える) -->
+        <!-- 3つの機能を並べる場所。配置ツリー (設定の Layout) に従ってコードで入れ子のグリッドを組み立てる -->
         <Grid x:Name="LayoutRoot">
-            <Border x:Name="FavSection" BorderBrush="{DynamicResource LineBrush}">
+            <Border x:Name="FavSection">
                 <local:FavoritesWidget x:Name="Fav" />
             </Border>
-            <Border x:Name="TaskSection" BorderBrush="{DynamicResource LineBrush}">
+            <Border x:Name="TaskSection">
                 <local:TaskWidget x:Name="Tasks" />
             </Border>
-            <Border x:Name="MonSection" BorderBrush="{DynamicResource LineBrush}">
+            <Border x:Name="MonSection">
                 <local:MonitorWidget x:Name="Monitor" />
             </Border>
         </Grid>

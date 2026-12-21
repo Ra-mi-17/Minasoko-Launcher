@@ -31,8 +31,9 @@
 
         <DataTemplate x:Key="Tile">
             <Border x:Name="tile" Background="Transparent" CornerRadius="10" Padding="4,6" Margin="2"
-                    Width="{DynamicResource TileWidth}" Cursor="Hand" ToolTip="{Binding ToolTipText}"
-                    MouseLeftButtonUp="Tile_Click" Tag="{Binding}" ContextMenuOpening="Tile_ContextMenuOpening">
+                    Width="{DynamicResource TileWidth}" Cursor="{DynamicResource TileCursor}" ToolTip="{Binding ToolTipText}"
+                    MouseLeftButtonUp="Tile_Click" Tag="{Binding}" ContextMenuOpening="Tile_ContextMenuOpening"
+                    PreviewMouseLeftButtonDown="Tile_PreviewMouseDown" MouseMove="Tile_MouseMove">
                 <Border.ContextMenu>
                     <ContextMenu />
                 </Border.ContextMenu>
@@ -54,6 +55,11 @@
                 <Trigger SourceName="tile" Property="IsMouseOver" Value="True">
                     <Setter TargetName="tile" Property="Background" Value="{DynamicResource CardHoverBrush}" />
                 </Trigger>
+                <!-- 並べ替えでドラッグ中の項目 -->
+                <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                    <Setter TargetName="tile" Property="Opacity" Value="0.35" />
+                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
     </UserControl.Resources>
